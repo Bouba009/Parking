@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مشروع Parking</title>
+    <!-- استدعاء مكتبة قارئ QR -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #27ae60;
+            --bg-color: #f4f6f7;
+            --text-color: #333;
+            --white: #ffffff;
+            --red-warning: #c0392b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            background-color: var(--white);
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            padding-bottom: 20px;
+        }
+
+        .header-image {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-bottom: 1px solid #eee;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background: #ecf0f1;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            padding: 15px 5px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--text-color);
+            font-weight: bold;
+        }
+
+        .option-btn:hover {
+            background: #dfe6e9;
+        }
+
+        .option-btn.selected {
+            border-color: var(--accent-color);
+            background-color: #eafaf1;
+            color: var(--accent-color);
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .action-btn:hover {
+            background-color: #34495e;
+        }
+
+        .step {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* تنسيق منطقة الكاميرا الحقيقية */
+        #reader {
+            width: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #000;
+        }
+        
+        #reader video {
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .payment-form input, .payment-form select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        
+        .card-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .success-icon {
+            color: var(--accent-color);
+            font-size: 4rem;
+            text-align: center;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .timer-display {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-align: center;
+            color: var(--primary-color);
+            margin: 15px 0;
+            font-family: monospace;
+        }
+
+        .qr-result {
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .qr-result img {
+            max-width: 150px;
+            border: 4px solid #333;
+        }
+
+        .warning-note {
+            background-color: var(--white);
+            color: var(--red-warning);
+            border: 2px solid var(--red-warning);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div style="text-align: center;">
+        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjFBZfbpFu1FJWud1QkqmXCg7A_7qq7_cXMN-8NmvQNygO_cKyjJ1CGjAZuRiKyOkvHLE3Ms1bTSwuu7X2g5_DudlyXYVxpfrFTvWslbP7V4KKF3fG0w6ClhqPuN0hoLudKzEi7Y2qODs-hXYT2wj9nHVr-UCwZalbAXHzvVTsv_YdP_N1GA6kaDklzW90/s320/Picsart_25-12-25_18-24-20-642.jpg" 
+             alt="Parking Banner" class="header-image">
+    </div>
+
+    <div class="content">
+
+        <!-- الخطوة 1 -->
+        <div id="step-1" class="step active">
+            <h2>يرجى تحديد نوع مركبتك</h2>
+            <div class="options-grid">
+                <button class="option-btn" onclick="selectVehicle(this)">سيارة</button>
+                <button class="option-btn" onclick="selectVehicle(this)">شاحنة صغيرة</button>
+                <button class="option-btn" onclick="selectVehicle(this)">حافلة</button>
+            </div>
+
+            <h2>يرجى تحديد المدة</h2>
+            <div class="options-grid">
+                <button class="option-btn" onclick="selectDuration(this, 30)">30 د</button>
+                <button class="option-btn" onclick="selectDuration(this, 60)">ساعة</button>
+                <button class="option-btn" onclick="selectDuration(this, 120)">2 ساعات</button>
+                <button class="option-btn" onclick="selectDuration(this, 180)">3 ساعات</button>
+                <button class="option-btn" onclick="selectDuration(this, 240)">4 ساعات</button>
+            </div>
+
+            <button class="action-btn" onclick="goToPaymentMethod()">إكمال</button>
+        </div>
+
+        <!-- الخطوة 2 -->
+        <div id="step-2" class="step">
+            <h2>اختر طريقة الدفع</h2>
+            <button class="action-btn" onclick="startCameraScan()" style="background-color: #27ae60; margin-bottom: 15px;">
+                📷 مسح كود QR
+            </button>
+            <button class="action-btn" onclick="goToManualPayment()" style="background-color: #2980b9;">
+                💳 مواصلة يدوية
+            </button>
+            <button class="option-btn" onclick="goBack(1)" style="margin-top:10px; width:100%">رجوع</button>
+        </div>
+
+        <!-- الخطوة 3 (أ): الكاميرا الحقيقية -->
+        <div id="step-camera" class="step">
+            <h2>مسح كود QR للدفع</h2>
+            <div id="reader"></div>
+            <p id="camera-status" style="text-align: center; margin-top:10px; color:#666;">يرجى السماح بالوصول للكاميرا...</p>
+            <button class="option-btn" onclick="stopCameraAndBack()" style="width:100%; margin-top:10px; background:#e74c3c; color:white;">إلغاء وإيقاف الكاميرا</button>
+        </div>
+
+        <!-- الخطوة 3 (ب): الدفع اليدوي -->
+        <div id="step-manual" class="step">
+            <h2>الدفع الإلكتروني</h2>
+            <div class="payment-form">
+                <label>نوع البطاقة</label>
+                <select id="cardType">
+                    <option value="visa">Visa Card</option>
+                    <option value="edahabia">الذهبية (Edahabia)</option>
+                </select>
+
+                <label>رقم البطاقة</label>
+                <input type="number" placeholder="0000 0000 0000 0000" id="cardNumber">
+
+                <div class="card-row">
+                    <div style="flex: 1">
+                        <label>تاريخ الانتهاء</label>
+                        <input type="text" placeholder="MM/YY" id="cardDate">
+                    </div>
+                    <div style="flex: 1">
+                        <label>CCV</label>
+                        <input type="number" placeholder="123" id="cardCcv">
+                    </div>
+                </div>
+
+                <button class="action-btn" onclick="processPayment()">دفع الآن</button>
+                <button class="option-btn" onclick="goBack(2)" style="margin-top:10px; width:100%">رجوع</button>
+            </div>
+        </div>
+
+        <!-- الخطوة 4: النجاح -->
+        <div id="step-success" class="step">
+            <span class="success-icon">✔</span>
+            <h2 style="color: var(--accent-color);">تم الدفع بنجاح</h2>
+            
+            <p style="text-align: center;">الوقت المتبقي:</p>
+            <div class="timer-display" id="timer">00:00:00</div>
+
+            <div class="qr-result">
+                <p>تذكرة الخروج (QR)</p>
+                <img id="finalQr" src="" alt="Ticket QR">
+                <br>
+                <a id="downloadLink" href="#" download="parking_ticket.png" style="display:inline-block; margin-top:5px; color:#2980b9; text-decoration:none; font-weight:bold;">⬇ تحميل التذكرة</a>
+            </div>
+
+            <div class="warning-note">
+                ملاحظة: أي تأخير بعد الوقت المحدد سابقاً سيؤدي إلى دفع مبلغ 100 دج / لكل 15 دقيقة
+            </div>
+            
+            <button class="option-btn" onclick="location.reload()" style="margin-top:20px; width:100%">خروج (صفحة جديدة)</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let selectedVehicle = null;
+    let selectedDurationMinutes = 0;
+    let timerInterval = null;
+    let html5QrCode = null; // متغير للتحكم في الكاميرا
+
+    function selectVehicle(btn) {
+        const buttons = btn.parentElement.querySelectorAll('.option-btn');
+        buttons.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedVehicle = btn.innerText;
+    }
+
+    function selectDuration(btn, minutes) {
+        const buttons = btn.parentElement.querySelectorAll('.option-btn');
+        buttons.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedDurationMinutes = minutes;
+    }
+
+    function goToPaymentMethod() {
+        if (!selectedVehicle || selectedDurationMinutes === 0) {
+            alert("يرجى اختيار نوع المركبة والمدة أولاً!");
+            return;
+        }
+        showStep('step-2');
+    }
+
+    // --- منطق الكاميرا الحقيقية ---
+    function startCameraScan() {
+        showStep('step-camera');
+        
+        // إعداد قارئ QR
+        html5QrCode = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+        
+        // بدء الكاميرا (تطلب إذن المتصفح تلقائياً)
+        html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess, onScanFailure)
+        .catch(err => {
+            console.error(err);
+            document.getElementById('camera-status').innerText = "حدث خطأ: تأكد من تشغيل الموقع عبر HTTPS أو السماح للكاميرا.";
+            document.getElementById('camera-status').style.color = "red";
+        });
+
+        document.getElementById('camera-status').innerText = "جاري تشغيل الكاميرا...";
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+        // عند نجاح المسح
+        console.log(`Code matched = ${decodedText}`, decodedResult);
+        
+        // إيقاف الكاميرا
+        if(html5QrCode) {
+            html5QrCode.stop().then(() => {
+                html5QrCode.clear();
+                finishPaymentProcess(); // الانتقال لصفحة النجاح
+            }).catch(err => {
+                console.log("Failed to stop qr scanner.");
+            });
+        }
+    }
+
+    function onScanFailure(error) {
+        // يتم تنفيذه بشكل متكرر إذا لم يجد كود، لا داعي لإظهار تنبيهات مزعجة
+        // console.warn(`Code scan error = ${error}`);
+    }
+
+    function stopCameraAndBack() {
+        if(html5QrCode) {
+            html5QrCode.stop().then(() => {
+                html5QrCode.clear();
+                goBack(2);
+            }).catch(err => {
+                // إذا كانت الكاميرا لم تعمل أصلاً
+                html5QrCode.clear();
+                goBack(2);
+            });
+        } else {
+            goBack(2);
+        }
+    }
+    // ----------------------------
+
+    function goToManualPayment() {
+        showStep('step-manual');
+    }
+
+    function processPayment() {
+        const cardNum = document.getElementById('cardNumber').value;
+        const cardDate = document.getElementById('cardDate').value;
+        const cardCcv = document.getElementById('cardCcv').value;
+
+        if (!cardNum || !cardDate || !cardCcv) {
+            alert("يرجى ملء جميع بيانات البطاقة");
+            return;
+        }
+
+        const btn = document.querySelector('#step-manual .action-btn');
+        const originalText = btn.innerText;
+        btn.innerText = "جاري المعالجة...";
+        btn.disabled = true;
+
+        setTimeout(() => {
+            btn.innerText = originalText;
+            btn.disabled = false;
+            finishPaymentProcess();
+        }, 2000);
+    }
+
+    function finishPaymentProcess() {
+        showStep('step-success');
+        startTimer(selectedDurationMinutes * 60);
+        generateQRCode();
+    }
+
+    function showStep(stepId) {
+        document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+        document.getElementById(stepId).classList.add('active');
+    }
+
+    function goBack(stepNumber) {
+        if (stepNumber === 1) showStep('step-1');
+        if (stepNumber === 2) showStep('step-2');
+    }
+
+    function startTimer(durationInSeconds) {
+        let timer = durationInSeconds;
+        const display = document.getElementById('timer');
+        updateDisplay(timer, display);
+
+        timerInterval = setInterval(function () {
+            timer--;
+            if (timer < 0) {
+                clearInterval(timerInterval);
+                display.innerText = "انتهى الوقت!";
+                display.style.color = "red";
+                return;
+            }
+            updateDisplay(timer, display);
+        }, 1000);
+    }
+
+    function updateDisplay(timer, display) {
+        let hours = Math.floor(timer / 3600);
+        let minutes = Math.floor((timer % 3600) / 60);
+        let seconds = Math.floor(timer % 60);
+
+        hours = hours < 10 ? "0" + hours : hours;
+        minutes = minutes < 10 ? "0" + minutes : minutes;
+        seconds = seconds < 10 ? "0" + seconds : seconds;
+
+        display.textContent = hours + ":" + minutes + ":" + seconds;
+    }
+
+    function generateQRCode() {
+        const ticketData = `Parking_${selectedVehicle}_${Date.now()}`;
+        const apiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${ticketData}`;
+        const imgElement = document.getElementById('finalQr');
+        imgElement.src = apiUrl;
+        document.getElementById('downloadLink').href = apiUrl;
+    }
+</script>
+
+</body>
+</html>
